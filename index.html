@@ -216,7 +216,7 @@ $('scanGo').onclick=scanAddress;
 $('scanInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scanAddress()}});
 // Leitura pela câmera: ZXing JavaScript para Safari/iOS e demais navegadores.
 // Biblioteca carregada por HTTPS; exige internet na primeira abertura da página.
-let cameraActive=false,cameraControls=null,cameraStarting=false;
+let cameraActive=false,cameraControls=null,cameraStarting=false,cameraReader=null;
 let zxingLoading=null;
 function loadZXing(){
  if(window.ZXing?.BrowserMultiFormatReader)return Promise.resolve();
@@ -233,6 +233,7 @@ function loadZXing(){
 function stopCamera(){
  cameraActive=false;
  if(cameraControls){try{cameraControls.stop()}catch(e){}cameraControls=null}
+ if(cameraReader){try{cameraReader.reset()}catch(e){}cameraReader=null}
  const video=$('cameraVideo');
  if(video.srcObject){try{video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}}
  video.pause();video.srcObject=null;$('cameraBox').hidden=true;
@@ -252,19 +253,20 @@ async function startCamera(){
   const hints=new Map();
   hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS,[window.ZXing.BarcodeFormat.CODE_39]);
   const reader=new window.ZXing.BrowserMultiFormatReader(hints,350);
+  cameraReader=reader;
   cameraActive=true;
   // undefined seleciona câmera padrão; preferir traseira quando a API disponibiliza essa opção.
-  const devices=await window.ZXing.BrowserCodeReader.listVideoInputDevices();
-  const back=devices.find(d=>/back|rear|environment|traseira/i.test(d.label));
-  const deviceId=back?.deviceId||undefined;
-  cameraControls=await reader.decodeFromVideoDevice(deviceId,video,(result,error)=>{
+  // @zxing/library@0.21.3: listVideoInputDevices é método de instância,
+  // e decodeFromVideoDevice não retorna controles (diferente de @zxing/browser).
+  // Com deviceId undefined, a biblioteca solicita preferencialmente a câmera traseira.
+  await reader.decodeFromVideoDevice(undefined,video,(result,error)=>{
    if(!cameraActive||!result)return;
    const a=normalizedAddress(String(result.getText()).replace(/^\*|\*$/g,''));
    if(!a){$('cameraTip').textContent='Código lido, mas não corresponde a um endereço do FrigLog83.';return}
    $('scanInput').value=a.code;
    stopCamera();scanAddress();
   });
-  if(!cameraActive){cameraControls?.stop();cameraControls=null}
+  if(!cameraActive){try{reader.reset()}catch(e){}}
  }catch(err){
   stopCamera();
   const detail=err?.name==='NotAllowedError'?'Permissão da câmera negada. Autorize em Ajustes do Safari.':(err?.message||String(err));
