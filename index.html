@@ -17,7 +17,7 @@
 </style><style>
 .scan-panel{margin-bottom:16px}.scan-controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.scan-controls input{flex:1;min-width:230px;padding:10px;border:1px solid #b9cbd9;border-radius:8px;text-transform:uppercase}.scan-result{padding:10px;margin-top:9px;border-radius:7px;background:#eaf4fb}.scan-result.error{background:#ffe2e2;color:#8b1825}.scan-result.ok{background:#e3f5e7;color:#155e35}.scan-result[hidden]{display:none}.scan-panel label{font-size:13px;font-weight:600}.scan-help{font-size:12px;color:#637487;margin:8px 0 0}
 .camera-box{margin-top:10px;padding:12px;border:1px solid #b9cbd9;border-radius:9px;background:#f4f8fc}.camera-box[hidden]{display:none}.camera-box video{display:block;width:100%;max-width:520px;max-height:55vh;object-fit:contain;background:#111;border-radius:8px;margin:8px auto}.camera-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.camera-tip{font-size:12px;color:#475569;margin:6px 0}.camera-box button{min-height:42px}@media(max-width:600px){.scan-controls input{min-width:100%;width:100%}.scan-controls button{flex:1;min-height:44px}}
-</style></head><body><header><div><h1>❄️ FrigLog83 · Depósito Frigorificado</h1><small>Protótipo de movimentação automática push-back</small></div><small>Armazenamento local neste navegador · não sincronizado</small></header><div class="container"><div class="bar"><button data-chamber="1" class="active">Câmara 1</button><button data-chamber="2">Câmara 2</button><button data-chamber="3">Câmara 3</button><button id="summaryBtn">Resumo geral</button><button id="plannerBtn">Ordens de Movimentação</button></div><section class="panel scan-panel" id="scanPanel"><h2>Conferência por código de barras</h2><div class="scan-controls"><label for="scanInput">Ler endereço:</label><input id="scanInput" type="text" autocomplete="off" spellcheck="false" placeholder="Ex.: C2-D-08-N2-P3 (leitor USB ou digitação)"><button id="scanGo" class="primary">Consultar / Conferir</button><button id="cameraStart" class="primary" type="button">📷 Escanear com a câmera</button><button id="printBarcodes">Imprimir 118 quadros</button></div><p class="scan-help">No celular, toque em “Escanear com a câmera” (requer HTTPS e navegador compatível). A leitura sempre localiza a posição no mapa. Se houver uma ordem em execução, também confere o endereço da etapa atual. Utilize um leitor USB configurado para enviar Enter após a leitura.</p><div id="cameraBox" class="camera-box" hidden><div class="camera-actions"><strong>Leitura pela câmera do celular</strong><button id="cameraStop" type="button">Fechar câmera</button></div><video id="cameraVideo" autoplay playsinline muted aria-label="Visualização da câmera para leitura do código de barras"></video><p class="camera-tip" id="cameraTip">Aponte a câmera para um código de barras Code 39 e mantenha-o dentro da imagem.</p></div><div id="scanResult" class="scan-result" role="status" aria-live="polite" hidden></div></section><div class="stats"><div class="stat"><strong id="capacity">948</strong><span>Capacidade total</span></div><div class="stat"><strong id="occupied">0</strong><span>Paletes nas estantes</span></div><div class="stat"><strong id="corridorMetric">0</strong><span>Paletes no corredor</span></div><div class="stat"><strong id="free">948</strong><span>Vagas disponíveis</span></div><div class="stat"><strong id="weight">0 kg</strong><span>Peso total (inclui corredor)</span></div><div class="stat"><strong id="alerts">0</strong><span>Alertas (inclui corredor)</span></div></div><details class="panel alerts-panel" id="alertsPanel"><summary class="alerts-toggle"><span>Alertas de validade e organização <span id="alertCount">(0)</span></span><span class="alerts-chevron" aria-hidden="true">⌄</span></summary><p class="hint">Selecione o círculo (○) de um alerta para localizar o palete no mapa ou no corredor.</p><div class="tablewrap"><table class="alerts-table"><thead><tr><th>○</th><th>Nº</th><th>Descrição resumida do alerta</th></tr></thead><tbody id="alertsBody"></tbody></table></div></details><div class="layout"><section class="panel"><div class="chamber-heading"><h2 id="mapTitle">Câmara 1 — mapa físico</h2><div class="chamber-metrics" id="chamberMetrics" aria-live="polite"></div></div><p class="hint">Vista superior com níveis N3 → N1 empilhados em cada posição. P1 é a frente, junto ao corredor; P3 é o fundo. Clique em um spot para consultar ou movimentar.</p><div class="maphead"><span>Lado esquerdo</span><span>Corredor</span><span>Lado direito</span></div><div class="map" id="map"></div><div class="notice">PORTA / ENTRADA — Posições numeradas da entrada para o fundo. A tela mostra o fundo no topo.</div></section><aside class="panel editor"><h2>Operação do palete</h2><div id="selectedText" class="notice">Selecione uma posição no mapa.</div><div class="field"><label for="product">Produto</label><select id="product"><option value="">Selecione</option></select></div><div class="field"><label for="lot">Lote</label><input id="lot" placeholder="Ex.: L001"></div><div class="field"><label for="kg">Peso (kg)</label><input id="kg" type="number" min="0.001" step="0.001" placeholder="Ex.: 850"></div><div class="field"><label for="expiry">Validade</label><input id="expiry" type="date"></div><div class="actions"><button class="primary" id="add">Entrada de palete</button><button id="save">Corrigir dados</button><button class="warning" id="remove">Levar ao corredor</button><button class="danger" id="totalRack" style="grid-column:1/-1">Retirada total</button></div><p class="hint" id="operationHint">Entrada: insere na frente, deslocando os demais para o fundo. Para fazer retirada parcial, leve primeiro o palete ao corredor e selecione-o pelo marcador # ou pela lista. Retirada total da estante: paletes anteriores vão ao corredor.</p><section style="margin-top:16px;border-top:1px solid #dbe4ec;padding-top:12px"><h2>Paletes no corredor <span id="corridorCount">(0)</span></h2><p class="hint">Clique em um # no mapa ou selecione um palete abaixo; depois escolha no mapa a posição de destino (inclusive outra câmara). Os paletes no corredor não ocupam endereços das estantes.</p><div id="corridorList"></div><div class="corridor-tools"><button class="primary" id="placeCorridor">Armazenar selecionado</button><button id="partialCorridor">Retirada parcial</button><button class="danger" id="totalCorridor">Retirada total</button><button id="cancelCorridor">Desmarcar</button></div></section><div class="toolbar"><button id="undoBtn" title="Desfazer a última operação de estoque">↶ Desfazer</button><button id="productsBtn">Produtos</button><button id="exportCsv">Exportar CSV</button><button id="backup">Backup JSON</button><button id="restore">Importar backup</button><input id="restoreFile" type="file" accept=".json,application/json" class="hidden"><button id="reset">Reiniciar dados</button></div></aside></div>
+</style></head><body><header><div><h1>❄️ FrigLog83 · Depósito Frigorificado</h1><small>Protótipo de movimentação automática push-back</small></div><small>Armazenamento local neste navegador · não sincronizado</small></header><div class="container"><div class="bar"><button data-chamber="1" class="active">Câmara 1</button><button data-chamber="2">Câmara 2</button><button data-chamber="3">Câmara 3</button><button id="summaryBtn">Resumo geral</button><button id="plannerBtn">Ordens de Movimentação</button></div><section class="panel scan-panel" id="scanPanel"><h2>Conferência por código de barras</h2><div class="scan-controls"><label for="scanInput">Ler endereço:</label><input id="scanInput" type="text" autocomplete="off" spellcheck="false" placeholder="Ex.: C2-D-08-N2-P3 (leitor USB ou digitação)"><button id="scanGo" class="primary">Consultar / Conferir</button><button id="cameraStart" class="primary" type="button">📷 Escanear com a câmera</button><button id="printBarcodes">Imprimir 118 quadros</button></div><p class="scan-help">No celular, toque em “Escanear com a câmera” (requer HTTPS e conexão à internet para carregar o leitor ZXing). A leitura sempre localiza a posição no mapa. Se houver uma ordem em execução, também confere o endereço da etapa atual. Utilize um leitor USB configurado para enviar Enter após a leitura.</p><div id="cameraBox" class="camera-box" hidden><div class="camera-actions"><strong>Leitura pela câmera do celular</strong><button id="cameraStop" type="button">Fechar câmera</button></div><video id="cameraVideo" autoplay playsinline muted aria-label="Visualização da câmera para leitura do código de barras"></video><p class="camera-tip" id="cameraTip">Aponte a câmera para um código de barras Code 39 e mantenha-o dentro da imagem.</p></div><div id="scanResult" class="scan-result" role="status" aria-live="polite" hidden></div></section><div class="stats"><div class="stat"><strong id="capacity">948</strong><span>Capacidade total</span></div><div class="stat"><strong id="occupied">0</strong><span>Paletes nas estantes</span></div><div class="stat"><strong id="corridorMetric">0</strong><span>Paletes no corredor</span></div><div class="stat"><strong id="free">948</strong><span>Vagas disponíveis</span></div><div class="stat"><strong id="weight">0 kg</strong><span>Peso total (inclui corredor)</span></div><div class="stat"><strong id="alerts">0</strong><span>Alertas (inclui corredor)</span></div></div><details class="panel alerts-panel" id="alertsPanel"><summary class="alerts-toggle"><span>Alertas de validade e organização <span id="alertCount">(0)</span></span><span class="alerts-chevron" aria-hidden="true">⌄</span></summary><p class="hint">Selecione o círculo (○) de um alerta para localizar o palete no mapa ou no corredor.</p><div class="tablewrap"><table class="alerts-table"><thead><tr><th>○</th><th>Nº</th><th>Descrição resumida do alerta</th></tr></thead><tbody id="alertsBody"></tbody></table></div></details><div class="layout"><section class="panel"><div class="chamber-heading"><h2 id="mapTitle">Câmara 1 — mapa físico</h2><div class="chamber-metrics" id="chamberMetrics" aria-live="polite"></div></div><p class="hint">Vista superior com níveis N3 → N1 empilhados em cada posição. P1 é a frente, junto ao corredor; P3 é o fundo. Clique em um spot para consultar ou movimentar.</p><div class="maphead"><span>Lado esquerdo</span><span>Corredor</span><span>Lado direito</span></div><div class="map" id="map"></div><div class="notice">PORTA / ENTRADA — Posições numeradas da entrada para o fundo. A tela mostra o fundo no topo.</div></section><aside class="panel editor"><h2>Operação do palete</h2><div id="selectedText" class="notice">Selecione uma posição no mapa.</div><div class="field"><label for="product">Produto</label><select id="product"><option value="">Selecione</option></select></div><div class="field"><label for="lot">Lote</label><input id="lot" placeholder="Ex.: L001"></div><div class="field"><label for="kg">Peso (kg)</label><input id="kg" type="number" min="0.001" step="0.001" placeholder="Ex.: 850"></div><div class="field"><label for="expiry">Validade</label><input id="expiry" type="date"></div><div class="actions"><button class="primary" id="add">Entrada de palete</button><button id="save">Corrigir dados</button><button class="warning" id="remove">Levar ao corredor</button><button class="danger" id="totalRack" style="grid-column:1/-1">Retirada total</button></div><p class="hint" id="operationHint">Entrada: insere na frente, deslocando os demais para o fundo. Para fazer retirada parcial, leve primeiro o palete ao corredor e selecione-o pelo marcador # ou pela lista. Retirada total da estante: paletes anteriores vão ao corredor.</p><section style="margin-top:16px;border-top:1px solid #dbe4ec;padding-top:12px"><h2>Paletes no corredor <span id="corridorCount">(0)</span></h2><p class="hint">Clique em um # no mapa ou selecione um palete abaixo; depois escolha no mapa a posição de destino (inclusive outra câmara). Os paletes no corredor não ocupam endereços das estantes.</p><div id="corridorList"></div><div class="corridor-tools"><button class="primary" id="placeCorridor">Armazenar selecionado</button><button id="partialCorridor">Retirada parcial</button><button class="danger" id="totalCorridor">Retirada total</button><button id="cancelCorridor">Desmarcar</button></div></section><div class="toolbar"><button id="undoBtn" title="Desfazer a última operação de estoque">↶ Desfazer</button><button id="productsBtn">Produtos</button><button id="exportCsv">Exportar CSV</button><button id="backup">Backup JSON</button><button id="restore">Importar backup</button><input id="restoreFile" type="file" accept=".json,application/json" class="hidden"><button id="reset">Reiniciar dados</button></div></aside></div>
 <section class="panel hidden" id="planner" style="margin-top:16px">
  <h2>Planejamento e Ordens de Movimentação</h2>
  <p class="hint">Importe um JSON de propostas gerado por IA. O FrigLog83 simula o estoque, identifica bloqueios e sugere uma sequência operacional. Nenhum palete será movimentado até a confirmação de cada etapa.</p>
@@ -214,43 +214,62 @@ function scanAddress(){
 }
 $('scanGo').onclick=scanAddress;
 $('scanInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scanAddress()}});
-// Leitura pela câmera no próprio celular, usando BarcodeDetector quando disponível.
-let cameraStream=null,cameraFrame=0,cameraActive=false,cameraBusy=false;
+// Leitura pela câmera: ZXing JavaScript para Safari/iOS e demais navegadores.
+// Biblioteca carregada por HTTPS; exige internet na primeira abertura da página.
+let cameraActive=false,cameraControls=null,cameraStarting=false;
+let zxingLoading=null;
+function loadZXing(){
+ if(window.ZXing?.BrowserMultiFormatReader)return Promise.resolve();
+ if(zxingLoading)return zxingLoading;
+ zxingLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+  script.onload=()=>window.ZXing?.BrowserMultiFormatReader?resolve():reject(new Error('Biblioteca ZXing indisponível'));
+  script.onerror=()=>reject(new Error('Falha ao carregar biblioteca ZXing pela internet'));
+  document.head.appendChild(script);
+ }).catch(e=>{zxingLoading=null;throw e});
+ return zxingLoading;
+}
 function stopCamera(){
- cameraActive=false;if(cameraFrame)cancelAnimationFrame(cameraFrame);cameraFrame=0;
- if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null}
- const video=$('cameraVideo');video.pause();video.srcObject=null;$('cameraBox').hidden=true;
+ cameraActive=false;
+ if(cameraControls){try{cameraControls.stop()}catch(e){}cameraControls=null}
+ const video=$('cameraVideo');
+ if(video.srcObject){try{video.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}}
+ video.pause();video.srcObject=null;$('cameraBox').hidden=true;
 }
 async function startCamera(){
- if(cameraActive)return;
- if(!window.isSecureContext){scanNotice('A câmera exige HTTPS ou localhost. Abrir o arquivo HTML diretamente (file://) pode não permitir a leitura. Publique o FrigLog83 em um endereço HTTPS para testar.',false);return}
- if(!navigator.mediaDevices?.getUserMedia){scanNotice('Este navegador não permite acessar a câmera nesta página. Use um navegador atualizado em HTTPS.',false);return}
- if(typeof BarcodeDetector==='undefined'){scanNotice('Este navegador não oferece leitura nativa de código de barras pela câmera (BarcodeDetector). Use Chrome/Edge compatível ou um leitor externo; a digitação continua disponível.',false);return}
- let formats=[];try{formats=await BarcodeDetector.getSupportedFormats()}catch(e){}
- if(formats.length&&!formats.includes('code_39')){scanNotice('O navegador não oferece suporte ao padrão Code 39 usado nas etiquetas.',false);return}
+ if(cameraActive||cameraStarting)return;
+ if(!window.isSecureContext){scanNotice('A câmera exige HTTPS ou localhost. Abra o FrigLog83 pelo endereço HTTPS do GitHub Pages.',false);return}
+ if(!navigator.mediaDevices?.getUserMedia){scanNotice('Acesso à câmera indisponível. Abra o endereço HTTPS no Safari e autorize a câmera.',false);return}
+ cameraStarting=true;
+ $('cameraStart').disabled=true;
  try{
-  const detector=new BarcodeDetector({formats:['code_39']});
-  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
-  const video=$('cameraVideo');video.srcObject=cameraStream;$('cameraBox').hidden=false;
-  await video.play();cameraActive=true;cameraBusy=false;
-  $('cameraTip').textContent='Aponte para o código Code 39 da posição. A leitura correta abrirá a posição e encerrará a câmera.';
-  const tick=async()=>{
-   if(!cameraActive)return;
-   if(!cameraBusy&&video.readyState>=2){
-    cameraBusy=true;
-    try{
-     const codes=await detector.detect(video);
-     for(const code of codes){
-      const a=normalizedAddress(code.rawValue.replace(/^\*|\*$/g,''));
-      if(a){$('scanInput').value=a.code;stopCamera();scanAddress();return}
-     }
-    }catch(err){$('cameraTip').textContent='Não foi possível reconhecer o código. Ajuste distância e iluminação.'}
-    finally{cameraBusy=false}
-   }
-   if(cameraActive)cameraFrame=requestAnimationFrame(tick);
-  };
-  cameraFrame=requestAnimationFrame(tick);
- }catch(err){stopCamera();scanNotice('Não foi possível abrir a câmera: '+(err.name==='NotAllowedError'?'permissão negada':err.message)+'. Verifique as permissões e o uso de HTTPS.',false)}
+  scanNotice('Carregando leitor de códigos de barras compatível com iPhone…',true);
+  await loadZXing();
+  const video=$('cameraVideo');
+  $('cameraBox').hidden=false;
+  $('cameraTip').textContent='Aponte a câmera para o código Code 39. Mantenha a etiqueta iluminada e imóvel.';
+  const hints=new Map();
+  hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS,[window.ZXing.BarcodeFormat.CODE_39]);
+  const reader=new window.ZXing.BrowserMultiFormatReader(hints,350);
+  cameraActive=true;
+  // undefined seleciona câmera padrão; preferir traseira quando a API disponibiliza essa opção.
+  const devices=await window.ZXing.BrowserCodeReader.listVideoInputDevices();
+  const back=devices.find(d=>/back|rear|environment|traseira/i.test(d.label));
+  const deviceId=back?.deviceId||undefined;
+  cameraControls=await reader.decodeFromVideoDevice(deviceId,video,(result,error)=>{
+   if(!cameraActive||!result)return;
+   const a=normalizedAddress(String(result.getText()).replace(/^\*|\*$/g,''));
+   if(!a){$('cameraTip').textContent='Código lido, mas não corresponde a um endereço do FrigLog83.';return}
+   $('scanInput').value=a.code;
+   stopCamera();scanAddress();
+  });
+  if(!cameraActive){cameraControls?.stop();cameraControls=null}
+ }catch(err){
+  stopCamera();
+  const detail=err?.name==='NotAllowedError'?'Permissão da câmera negada. Autorize em Ajustes do Safari.':(err?.message||String(err));
+  scanNotice('Não foi possível iniciar o leitor: '+detail+'. Verifique internet, HTTPS e permissões.',false);
+ }finally{cameraStarting=false;$('cameraStart').disabled=false}
 }
 $('cameraStart').onclick=startCamera;
 $('cameraStop').onclick=stopCamera;
